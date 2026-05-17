@@ -1,10 +1,17 @@
 <!--
   INSTALL-TIME variant of the PincherX-100 dev guest definition.
 
+  *** LYRICAL FORK — TODO ***
+  This XML is preserved from the parent Humble project (Kubuntu 22.04
+  Jammy installer ISO). The Lyrical fork targets a Kubuntu 26.04 Resolute
+  guest — update the CDROM source path to point at the Resolute ISO, and
+  re-verify boot order + firmware. Revise during Phase 2 of the Lyrical
+  fork.
+
   Used once during Phase 2 ("Step 4 — Boot the installer"). After
-  Kubuntu 22.04 LTS is installed and verified, redefine the VM from
-  the *canonical* XML at vm/pincherx-100-dev.xml, which drops the
-  CDROM block and resets boot order to disk-only:
+  Kubuntu LTS is installed and verified, redefine the VM from the
+  *canonical* XML at vm/pincherx-100-dev.xml, which drops the CDROM
+  block and resets boot order to disk-only:
 
       virsh define vm/pincherx-100-dev.xml
 

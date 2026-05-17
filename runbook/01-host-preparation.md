@@ -1,3 +1,14 @@
+> **⚠ LYRICAL FORK — TODO**: This file is preserved from the [parent
+> Humble project](https://github.com/hugo-bluecorn/pincherx-100-runbook)
+> as a reference starting point. It targets **Kubuntu 24.04 Noble**. The
+> Lyrical fork targets **Kubuntu 26.04 Resolute** — package versions and
+> `virt-host-validate` output will diverge. Treat the steps below as
+> reference, not commands to run verbatim. Revising this file (and
+> filling in `project_host_install_state.md` in `.claude-memory/`) is
+> part of Phase 1.
+
+---
+
 # 01 — Host preparation
 
 Get the Ubuntu host ready to run KVM/libvirt VMs. Nothing about the

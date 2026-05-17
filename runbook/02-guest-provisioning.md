@@ -1,3 +1,14 @@
+> **⚠ LYRICAL FORK — TODO**: This file is preserved from the [parent
+> Humble project](https://github.com/hugo-bluecorn/pincherx-100-runbook)
+> as a reference starting point. It targets a **Kubuntu 22.04 Jammy
+> guest**. The Lyrical fork targets a **Kubuntu 26.04 Resolute guest**
+> (matching ROS 2 Lyrical's Tier-1 platform per REP-2000). The ISO URL,
+> SHA256, GPG key, installer screens, and clean-install backup commands
+> all need re-verification for Resolute 26.04. Revising this file is
+> part of Phase 2.
+
+---
+
 # 02 — Guest provisioning
 
 Stand up the Kubuntu 22.04 LTS guest on top of the host KVM/libvirt

@@ -1,63 +1,95 @@
-# pincherx-100-runbook
+# pincherx-100-runbook-lyrical-luth
 
-A reproducible, step-by-step runbook for standing up a development
-environment to operate a single Trossen Interbotix **PincherX-100**
-robotic arm from a laptop, using **ROS 2 Humble** inside an Ubuntu
-22.04 KVM/libvirt guest, with the U2D2 USB-serial adapter passed
-through to the guest from a USB 3.0 host port.
+A community port of the Trossen Interbotix **PincherX-100** install
+machinery to **ROS 2 Lyrical Luth** (May 2026 LTS) on **Kubuntu 26.04
+LTS Resolute**. Forked from the [Humble-targeted
+runbook](https://github.com/hugo-bluecorn/pincherx-100-runbook) at
+commit `e2200ba`.
 
-This repository is the artifact. Follow it on a similar machine and
-you should get to the same working setup. Adapt where your hardware,
-distro, or ROS 2 version differs (see [adaptation
-notes](runbook/00-overview.md#adapting-this-runbook)).
+## Why this fork exists
 
-You can also hand the entire directory to an AI coding assistant
-(another Claude session, etc.) with: *"Perform the steps in
-`runbook/`, adapting for the hardware/distro/ROS-2-version differences
-listed in `00-overview.md`."*
+The PincherX-100 has been [discontinued by
+Trossen](https://www.trossenrobotics.com/pincherx100) — the product page
+carries the banner *"THIS PRODUCT HAS BEEN DISCONTINUED"*. Trossen's
+`xsarm_amd64_install.sh` stops at Humble; they have not ported it to
+Iron, Jazzy, or Lyrical, and won't.
 
-## Project goals + architecture
+For existing PincherX-100 owners who want to keep using the arm on newer
+ROS 2 distros, the only path forward is to patch the installer and
+substitute newer Trossen source branches. This project does that work
+for Lyrical Luth and documents the patch as a reproducible runbook.
 
-See [`CLAUDE.md`](CLAUDE.md) for the full project rationale,
-architecture decisions, phases, and constraints. That file is the
-canonical source for *why* we do things this way; the runbook is the
-canonical source for *how*.
+**If you're a new buyer** rather than an existing owner: Trossen
+recommends the **ViperX 300 S** (6 DOF, 750 g payload) or
+**WidowX 250 S** (6 DOF, 250 g payload) as successors.
+
+## Status
+
+**Phase 0 — Phase-0 reset just landed.** No phase work has been done
+on the Lyrical fork yet. The Humble runbook's Phase 1-7 docs are
+preserved as starting points with TODO banners flagging where they
+need updating for Resolute 26.04 + Lyrical.
+
+The parent project at https://github.com/hugo-bluecorn/pincherx-100-runbook
+is at Phase 3 done (Humble + Jammy 22.04 + Noble 24.04 host), available
+as a known-working baseline if the port doesn't pan out.
 
 ## Repository layout
 
 ```
-pincherx-100-runbook/
-├── README.md            you are here
-├── CLAUDE.md            project goals, architecture, constraints
-├── runbook/             phase-by-phase setup instructions
-│   ├── 00-overview.md   start here — phase index + adaptation guide
-│   └── NN-*.md          one file per implementation phase, written as we go
-├── reference/           explanatory notes that aren't sequential steps
-└── vm/                  canonical libvirt domain XML (committed when produced)
+pincherx-100-runbook-lyrical-luth/
+├── README.md                you are here
+├── CLAUDE.md                project rationale, architecture, constraints
+├── LICENSE                  Apache 2.0
+├── runbook/                 phase-by-phase setup instructions
+│   ├── 00-overview.md       start here — phase index + adaptation guide
+│   └── NN-*.md              one file per phase; pre-existing are starting points
+├── reference/               explanatory notes that aren't sequential steps
+├── vm/                      canonical libvirt domain XML
+├── installers/              patched Trossen installer (populated in Phase 3)
+├── scripts/                 utility scripts
+└── .claude-memory/          curated memory files for AI assistant continuity
 ```
-
-## Status
-
-Active build-out. Each phase is added to `runbook/` as it is
-completed and verified. Phases not yet committed are not yet
-verified.
 
 ## Conventions used in the runbook
 
-- **Commands** are shown in fenced code blocks, copy-pasteable. Lines
-  prefixed with `$` are run as your normal user; lines prefixed with
-  `#` are run as root (or with `sudo`).
-- **Why:** boxes explain the reason for each command, not just what
-  it does.
-- **Verify:** boxes give the output you should see after each
-  meaningful step, so you know you can move on.
-- **Adapt:** boxes flag values you may need to change for your
-  hardware (USB vendor/product IDs, bridge name, etc.).
-- **Watch out:** boxes call out known failure modes and how to
-  recover.
+Same as the parent Humble project:
+
+- **Commands** in fenced code blocks; `$` for user, `#` for root.
+- **Why:** boxes explain reasoning behind each step.
+- **Verify:** boxes describe expected success indicators.
+- **Adapt:** boxes flag values likely to differ per setup.
+- **Watch out:** boxes call out known failure modes.
+
+## For another AI assistant onboarding to this project
+
+This repo includes a `.claude-memory/` directory with curated project
+context ready to seed a Claude Code session. After cloning:
+
+```bash
+./scripts/bootstrap-claude-memory.sh
+```
+
+The script copies the memories into `~/.claude/projects/<slug>/memory/`,
+where `<slug>` is derived from the project's clone path on this host.
+Then start Claude Code in the project directory — memory loads
+automatically.
+
+The memories include working conventions, architecture decisions,
+hardware specifics, QEMU/libvirt reference material, and the full
+rationale for the Lyrical port (including the discontinuation citation
+and the Trossen-source SHA pins). Anyone (human or AI) onboarding to
+the project starts with that context already loaded.
 
 ## License
 
-Licensed under the [Apache License, Version 2.0](LICENSE). You may
-fork, adapt, and redistribute this runbook as long as you preserve
-the license notice.
+Licensed under the [Apache License, Version 2.0](LICENSE), inherited
+from the parent Humble project. The patched Trossen installer (once
+produced in Phase 3) retains its upstream BSD-3-Clause copyright with
+a `Modifications:` note.
+
+## Parent project
+
+Forked from: https://github.com/hugo-bluecorn/pincherx-100-runbook
+@ commit `e2200ba`. The parent's GitHub URL is preserved in this repo's
+`upstream-humble` git remote for ancestry visibility.

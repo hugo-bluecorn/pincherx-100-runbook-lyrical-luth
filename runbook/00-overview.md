@@ -1,3 +1,14 @@
+> **⚠ LYRICAL FORK — TODO**: This file is preserved from the [parent
+> Humble project](https://github.com/hugo-bluecorn/pincherx-100-runbook)
+> as a starting point. The Lyrical fork's architecture targets **Kubuntu
+> 26.04 Resolute + ROS 2 Lyrical Luth** — see [`../CLAUDE.md`](../CLAUDE.md)
+> for the new scope. The phases table, substitution table, and prose
+> below still describe the Humble setup; treat them as REFERENCE.
+> Updating this overview in line with the new architecture is part of
+> Phase 1 work.
+
+---
+
 # 00 — Overview, prerequisites, and adapting the runbook
 
 This is the entry point. Read it once, then work through the numbered

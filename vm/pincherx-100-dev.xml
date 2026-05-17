@@ -1,9 +1,15 @@
 <!--
   Canonical libvirt domain XML for the PincherX-100 development guest.
 
+  *** LYRICAL FORK — TODO ***
+  This XML is preserved from the parent Humble project (Kubuntu 22.04
+  Jammy guest). The Lyrical fork targets a Kubuntu 26.04 Resolute guest.
+  The disk path stays the same (libvirt's default /var/lib/libvirt/images/),
+  but the OS-type and machine-firmware settings should be re-verified for
+  Resolute. Revise during Phase 2 of the Lyrical fork.
+
   Per project convention (CLAUDE.md), this is the source of truth for
-  the VM definition. Any host (Kubuntu 24.04 today, Ubuntu 26.04 later)
-  recreates the VM with:
+  the VM definition. The 26.04 Resolute host recreates the VM with:
       virsh define pincherx-100-dev.xml
 
   Design summary:

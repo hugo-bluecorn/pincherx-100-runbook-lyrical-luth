@@ -1,3 +1,28 @@
+> **⚠ LYRICAL FORK — PHASE RESHAPED**: This file is preserved from the
+> [parent Humble project](https://github.com/hugo-bluecorn/pincherx-100-runbook)
+> for reference, but **Phase 3 in the Lyrical fork is a port, not an
+> install**. Trossen's `xsarm_amd64_install.sh` stops at Humble (see
+> [`../CLAUDE.md`](../CLAUDE.md) § Key constraints, and `.claude-memory/project_pincherx100_eol.md`).
+>
+> Phase 3 of this fork patches the installer for Lyrical, in sub-phases:
+>
+> | Sub | Step |
+> |---|---|
+> | 3a | Inventory the upstream installer (`xsarm_amd64_install.sh`, 495 lines) |
+> | 3b | Confirm Trossen-source SHA pin to `jazzy` (`01c557d` / `41ca735` / `27f7628`) |
+> | 3c | Fork installer to `../installers/xsarm_amd64_install_lyrical.sh`; patch valid-distros + Resolute case + branch substitution |
+> | 3d | Run patched installer in the Resolute guest; capture every colcon failure |
+> | 3e | Verify with `ros2 pkg list \| grep '^interbotix' \| wc -l` (Humble hit 27; Lyrical may differ — document the count) |
+> | 3f | Commit patched installer + `PORT-NOTES.md` describing the deltas |
+>
+> The Humble Phase 3 content below describes the single-step install
+> Trossen blessed for Humble. Read it for context (it tells you what the
+> patched installer should still do end-to-end); the Lyrical fork
+> replaces it with the port workstream above. Revising this file is
+> part of Phase 3a.
+
+---
+
 # 03 — Trossen software install (ROS 2 Humble + Interbotix workspace)
 
 Run Trossen's `xsarm_amd64_install.sh` script inside the guest to install
