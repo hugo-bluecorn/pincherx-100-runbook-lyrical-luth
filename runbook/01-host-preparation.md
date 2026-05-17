@@ -1,19 +1,19 @@
-> **⚠ LYRICAL FORK — TODO**: This file is preserved from the [parent
-> Humble project](https://github.com/hugo-bluecorn/pincherx-100-runbook)
-> as a reference starting point. It targets **Kubuntu 24.04 Noble**. The
-> Lyrical fork targets **Kubuntu 26.04 Resolute** — package versions and
-> `virt-host-validate` output will diverge. Treat the steps below as
-> reference, not commands to run verbatim. Revising this file (and
-> filling in `project_host_install_state.md` in `.claude-memory/`) is
-> part of Phase 1.
-
----
-
 # 01 — Host preparation
 
-Get the Ubuntu host ready to run KVM/libvirt VMs. Nothing about the
-guest, the robot, or the network is touched yet — this is just the
-hypervisor stack and a sanity check that virtualization works.
+Get the Kubuntu 26.04 Resolute host ready to run KVM/libvirt VMs.
+Nothing about the guest, the robot, or the network is touched yet —
+this is just the hypervisor stack and a sanity check that
+virtualization works.
+
+> **Origin:** This runbook is the Lyrical-Luth fork's adaptation of
+> the [parent Humble project's Phase
+> 1](https://github.com/hugo-bluecorn/pincherx-100-runbook/blob/main/runbook/01-host-preparation.md),
+> which targeted Kubuntu 24.04 Noble. Package names and verification
+> commands have been re-verified against
+> `packages.ubuntu.com/resolute/...`; structural changes from the
+> Noble version are minimal — the Noble `qemu-kvm` trap continues to
+> apply (the package is still absent on Resolute and
+> `qemu-system-x86` is still the correct binary).
 
 ## Goal
 
@@ -23,7 +23,7 @@ After this phase:
   display/SPICE/OpenGL module siblings, `qemu-utils`,
   `libvirt-daemon-system`, `virt-manager`, `virtinst`, `cpu-checker`,
   and `ovmf`. (The Ubuntu libvirt how-to's `qemu-kvm` recommendation
-  is broken on Noble — see Step 2 for why.)
+  remains broken on Resolute — see Step 2 for why.)
 - Your user is in the `libvirt` and `kvm` groups, with the new
   groups effective (after logout/login).
 - `kvm-ok` reports KVM is usable.
@@ -50,9 +50,10 @@ This project deliberately uses **libvirt** because:
 - **Cross-host shared qcow2 + Phase 6 (`virt-clone`).** These
   workflows are libvirt-native; Multipass doesn't support them in
   the same form.
-- **Classic ISO install.** Trossen's `xsarm_amd64_install.sh -d
-  humble` was tested against conventional Ubuntu installs, not
-  cloud-init images.
+- **Classic ISO install.** Trossen's `xsarm_amd64_install.sh` was
+  authored against conventional Ubuntu desktop installs (not
+  cloud-init images), and our Lyrical port of it (Phase 3) inherits
+  that assumption.
 
 If you're forking this runbook for a project that doesn't have
 those requirements, Multipass really is simpler — see [Ubuntu's
@@ -78,9 +79,11 @@ similar ROS 2 GUI tooling). Quoting the page:
 > guest drivers are needed (which are common in Linux since Kernels
 > >= 4.4...)."
 
-The Ubuntu 22.04 guest's kernel (5.15) and our Ubuntu 24.04 host's
-kernel both satisfy that requirement. The host-side library is
-`libvirglrenderer1` (added to the install list in Step 2).
+Both the Kubuntu 26.04 Resolute host and the Kubuntu 26.04 Resolute
+guest ship with kernels well past 4.4, so the guest-driver
+requirement is trivially satisfied. The host-side library is
+`libvirglrenderer1` (added to the install list in Step 2; verified
+`1.2.0-2ubuntu2` on Resolute, SONAME unchanged from Noble).
 
 **Advanced graphics extensions (deferred — to revisit later):** the
 Ubuntu page also covers higher-performance approaches we are *not*
@@ -117,7 +120,7 @@ exploration track.
 
 ## Prerequisites
 
-- Ubuntu 24.04 LTS host install completed and updated.
+- Kubuntu 26.04 LTS Resolute host install completed and updated.
 - Sudo access on the host.
 - Internet access on the host (Wi-Fi is fine — the host's network
   is not touched in this phase).
@@ -126,9 +129,9 @@ exploration track.
 
 | Aspect | This runbook | If yours differs |
 |---|---|---|
-| Host distro | Ubuntu 24.04 LTS | Fedora: `dnf install qemu-kvm libvirt virt-manager virt-install edk2-ovmf`. Arch: `pacman -S qemu-base libvirt virt-manager dnsmasq edk2-ovmf`. Concepts and verification commands are the same. |
+| Host distro | Kubuntu 26.04 LTS Resolute | Ubuntu 24.04 Noble: package names are identical except where called out inline; see the parent Humble fork's Phase 1 for the Noble-targeted version. Fedora: `dnf install qemu-kvm libvirt virt-manager virt-install edk2-ovmf`. Arch: `pacman -S qemu-base libvirt virt-manager dnsmasq edk2-ovmf`. Concepts and verification commands are the same. |
 | CPU vendor | Intel or AMD, supporting VT-x / AMD-V | Older CPU lacking VT-x/AMD-V: stop here, KVM will not work. TCG software emulation is too slow for ROS 2 control loops. |
-| Dual-boot 26.04 | This runbook will be re-run on the 26.04 host | The package names are the same. The qcow2 cross-host hazard described in `../reference/cross-host-shared-qcow2.md` applies — read it before running both. |
+| Dual-boot Noble 24.04 partition | This host has a dual-boot 24.04 partition holding the Humble project; the Lyrical fork lives on the 26.04 partition | The qcow2 cross-host hazard described in `../reference/cross-host-shared-qcow2.md` applies if you ever want to share a qcow2 between the two partitions — read it first. The default is *not* to share. |
 | Headless host (no GUI) | Optional | Skip `virt-manager`. Use `virt-install` (from `virtinst`) for guest creation and `virsh console` to interact. |
 
 ---
@@ -182,10 +185,13 @@ worth doing for everyone who follows this runbook.
 
 > **Note on `qemu-kvm`:** Ubuntu's libvirt how-to recommends `apt
 > install qemu-kvm libvirt-daemon-system`. **That command fails on
-> Ubuntu 24.04 (Noble)** — the `qemu-kvm` binary package was removed.
-> The current correct binary is `qemu-system-x86`, which is what
-> we use below. KVM acceleration is *compiled into* that binary;
-> there is no separate "kvm" binary anymore.
+> Ubuntu 26.04 (Resolute)** just as it did on Noble — the `qemu-kvm`
+> binary package was removed back in the Noble cycle and has not been
+> reinstated. The current correct binary is `qemu-system-x86`
+> (verified at `packages.ubuntu.com/resolute/qemu-system-x86`, version
+> `1:10.2.1+ds-1ubuntu3` as of 2026-05-17), which is what we use
+> below. KVM acceleration is *compiled into* that binary; there is
+> no separate "kvm" binary anymore.
 
 ```sh
 $ apt list --installed 2>/dev/null | grep -E \
@@ -213,10 +219,12 @@ $ groups
 - `groups` should — eventually — list both `libvirt` and `kvm`.
   If they're missing here, Step 3 fixes that.
 
-For a fresh-from-ISO Ubuntu 24.04 install, expect *almost everything*
-to be missing and Step 2b's install command to do the bulk of the
-work. For Kubuntu desktop or any host that's run libvirt before,
-expect substantial overlap and a much shorter list of new packages.
+For a fresh-from-ISO Kubuntu 26.04 Resolute install, expect *almost
+everything* to be missing and Step 2b's install command to do the bulk
+of the work. On any host that's run libvirt before (for example, this
+laptop's Noble 24.04 partition has — but the partitions don't share
+package state), expect substantial overlap and a much shorter list of
+new packages.
 
 ### Step 2b — Install (or top up) the stack
 
@@ -227,9 +235,12 @@ if their apt config has `APT::Install-Recommends "false"`.
 - `qemu-system-x86` *(the actual x86 emulator binary; replaces the
   removed `qemu-kvm`)* — provides `qemu-system-x86_64` with KVM
   acceleration compiled in. Per [packages.ubuntu.com][pkg-qsx], its
-  Recommends are exactly the next four packages in this list, so on a
-  default-apt host you could omit them, but spelling them out makes
-  this command portable to apt configs that disable Recommends.
+  Recommends on Resolute are exactly `cpu-checker`,
+  `ipxe-qemu-256k-compat-efi-roms`, `ovmf`, `qemu-block-extra`,
+  `qemu-system-gui`, `qemu-system-modules-opengl`,
+  `qemu-system-modules-spice`, `qemu-utils` — so on a default-apt
+  host you could omit them, but spelling them out makes this command
+  portable to apt configs that disable Recommends.
 - `qemu-system-gui` *(per Ubuntu GPU-virtualisation page)* — provides
   the GTK display backend so we can use `-display gtk,gl=on`.
 - `qemu-system-modules-opengl` *(per Ubuntu GPU-virtualisation page)*
@@ -254,7 +265,7 @@ if their apt config has `APT::Install-Recommends "false"`.
   `virt-install`, `virt-clone` (used in Phase 6), `virt-xml`,
   `virt-sparsify`.
 
-[pkg-qsx]: https://packages.ubuntu.com/noble/qemu-system-x86
+[pkg-qsx]: https://packages.ubuntu.com/resolute/qemu-system-x86
 
 ```sh
 $ sudo apt update
@@ -281,21 +292,84 @@ to just what was NOT FOUND. Both produce the same final state.
 ```sh
 $ systemctl is-active libvirtd
 $ systemctl is-enabled libvirtd
+$ systemctl is-active libvirtd.socket
 ```
 
-Both should print `active` and `enabled` respectively. The
-`libvirt-daemon-system` package starts and enables `libvirtd`
-automatically.
+`is-enabled libvirtd` should print `enabled`. `is-active libvirtd`
+on Resolute will print **either `active` or `inactive`** —
+libvirt 12.x ships with **socket activation** as the default: the
+service is dormant until the first `virsh` (or anything else) opens
+`/var/run/libvirt/libvirt-sock`, at which point systemd activates
+the service automatically. `is-active libvirtd.socket` is the more
+useful check — it should print `active`, indicating the socket is
+listening and ready to trigger activation. (On Noble, libvirtd was
+typically running continuously after install; that observable
+behaviour has shifted on Resolute.)
 
 **Watch out:**
 
-- On a fresh Ubuntu 24.04 install, this download is ~250–400 MB.
+- On a fresh Kubuntu 26.04 install, expect this download in the
+  ~250–450 MB range (QEMU 10.x and libvirt 12.x are slightly larger
+  than their Noble counterparts; exact size depends on what's already
+  on disk).
 - If `apt` complains about held packages or unmet dependencies,
   run `sudo apt full-upgrade` first to reconcile, then retry.
 - AppArmor profiles for libvirt are installed and enforced by
   default on Ubuntu. If you hit AppArmor denials later (Phase 2
   or 4), check `sudo journalctl -k | grep -i apparmor` — but you
   shouldn't see any in this phase.
+
+### Step 2c — `apt`'s "Suggested packages": what to keep
+
+**Why:** Step 2b's install output includes a `Suggested packages:`
+section listing 20+ additional packages that the libvirt / QEMU /
+virt-manager stack *suggests* but does not pull in. apt will not
+install them unless explicitly asked. Most of them target use-cases
+this project explicitly avoids (alternative hypervisors, distributed
+storage, HA cluster locks, media playback inside the guest). A small
+subset is worth installing now or keeping in mind for later phases.
+
+Skim the list once and decide which bucket each package falls into.
+For this project, the decision matrix is:
+
+**Install (recommended for this project — useful now or in later phases):**
+
+| Package             | Why it's worth it                                                                                                                                       |
+|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `virt-viewer`       | Lightweight standalone SPICE/VNC client. Faster than spinning up virt-manager when all you want is to attach to a guest's console.                       |
+| `libguestfs-tools`  | Offline qcow2 manipulation: `guestfish`, `virt-sparsify`, `virt-customize`, `virt-resize`. Needed in Phase 6 to shrink the golden-image clone post-install. *(Not in apt's suggested list directly; pulled in here as a kindred tool.)* |
+
+If you choose to install them now (or any time later):
+
+```sh
+$ sudo apt install -y virt-viewer libguestfs-tools
+```
+
+(~30 MB additional.)
+
+**Optional (install only if specifically applicable):**
+
+| Package           | When to bother                                                                                                            |
+|-------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `python3-guestfs` | You'll write Python scripts against libguestfs. Skip otherwise — the CLI tools cover most use-cases.                       |
+
+**Skip — not relevant to this project:**
+
+| Bucket                                                                                                                                                                                                                                                                                                            | Why                                                                                                  |
+|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
+| `libvirt-daemon-driver-lxc`, `libvirt-daemon-driver-vbox`, `libvirt-daemon-driver-xen`                                                                                                                                                                                                                            | Other hypervisors / containers. This project is KVM-only.                                            |
+| `libvirt-daemon-driver-storage-{zfs,gluster,iscsi-direct,rbd}`                                                                                                                                                                                                                                                    | Distributed/networked storage backends. We use local qcow2 in libvirt's default pool.                |
+| `libvirt-daemon-plugin-sanlock`, `numad`                                                                                                                                                                                                                                                                          | Cluster lock manager / NUMA daemon. Single-host, single-socket laptop.                               |
+| `auditd`, `systemtap`, `trousers`                                                                                                                                                                                                                                                                                 | Kernel audit, dynamic tracing, TPM 1.2 stack. None used here.                                        |
+| `nfs-common`, `samba`, `vde2`, `passt`                                                                                                                                                                                                                                                                            | Alternative networking/sharing. We use the libvirt default NAT (`virbr0`), and Phase 7 adds Zenoh.   |
+| `jackd2`, `gstreamer1.0-plugins-bad`, `gnome-keyring`                                                                                                                                                                                                                                                             | Low-latency audio, media codecs, GNOME credential store. Guest runs ROS control; host is KDE.        |
+| `libvirt-clients-qemu`, `libvirt-login-shell`                                                                                                                                                                                                                                                                     | Marginal QEMU client helpers. Not needed for the libvirt-driven workflow this runbook uses.          |
+
+If your project's needs differ — for example, you do plan to share
+host directories with the guest via NFS, or you're running a small
+libvirt cluster — pick the relevant entry out of the Skip bucket
+and add it to your install. The list above is calibrated for *this
+project's* scope (single-host KVM, local qcow2, virbr0 NAT, Zenoh).
 
 ---
 
@@ -319,8 +393,20 @@ may sometimes require your user to be part of the `kvm` group"* —
 relevant if you ever want to run `qemu-system-x86_64` directly
 outside libvirt.
 
+> **Resolute note:** On a fresh Kubuntu 26.04 Resolute install, the
+> `libvirt-daemon-common` postinst from Step 2b **already adds the
+> sudo-invoking user to the `libvirt` group** (a behaviour change
+> from Noble, which required the explicit `adduser` below). Verify
+> with `getent group libvirt` first — if your username is already
+> listed there, the `libvirt` half is a no-op. The `kvm` group add
+> is still required.
+
 ```sh
-$ sudo adduser $USER libvirt
+$ getent group libvirt          # check whether you're already in it
+$ getent group kvm              # check whether you're already in it
+
+# Whichever of these is needed:
+$ sudo adduser $USER libvirt    # skip if getent above already shows you
 $ sudo adduser $USER kvm
 ```
 
@@ -406,11 +492,11 @@ $ virt-host-validate qemu
 are acceptable for our use case:
 
 - `Checking for cgroup 'devices' controller support : WARN` — benign
-  on Ubuntu 24.04. Noble uses systemd's cgroup **v2 unified
-  hierarchy**, where libvirt does device access control via BPF
-  (`devices.allow`/`devices.deny` files don't exist in v2). The
-  legacy v1 `devices` controller this check looks for is therefore
-  *expected* to be absent on Noble. Not actionable.
+  on Resolute. Resolute uses systemd's cgroup **v2 unified
+  hierarchy** (inherited from Noble), where libvirt does device
+  access control via BPF (`devices.allow`/`devices.deny` files don't
+  exist in v2). The legacy v1 `devices` controller this check looks
+  for is therefore *expected* to be absent. Not actionable.
 - `Checking for secure guest support : WARN (Unknown if this platform
   has Secure Guest support)` — benign. This checks for AMD SEV /
   Intel TDX confidential-computing extensions, which the validator
@@ -419,8 +505,15 @@ are acceptable for our use case:
   this platform has IOMMU support)` — only seen on hosts with IOMMU
   disabled or absent. Benign for this project (we don't do PCI
   passthrough; USB pass-through doesn't need IOMMU). On a modern
-  Intel laptop with VT-d enabled in firmware, you'll see PASS here
-  instead, which is also fine.
+  Intel laptop with VT-d enabled in firmware (as the Dell Precision
+  3581 used here has), you'll see PASS here instead, which is also
+  fine.
+
+If you see additional WARNs that aren't in this list, paste the full
+`virt-host-validate qemu` output into the session and we'll triage
+them — the validator's check set evolves between libvirt versions,
+and Resolute ships libvirt 12.x (Noble shipped 10.x), so new WARNs
+are plausible.
 
 Any `FAIL` line must be resolved before continuing. The validator
 output usually tells you the fix.
@@ -429,8 +522,8 @@ output usually tells you the fix.
 
 - `Checking for cgroup 'cpu' controller support: FAIL` (or
   similar) on systems where systemd's cgroup v2 hierarchy is set
-  up unusually — Ubuntu 24.04 default install handles this; if
-  you see it, your host has been customized.
+  up unusually — a default Kubuntu 26.04 Resolute install handles
+  this; if you see it, your host has been customized.
 
 ---
 
@@ -461,10 +554,10 @@ To make it auto-load on boot:
 $ echo 'vhost_net' | sudo tee /etc/modules-load.d/vhost_net.conf
 ```
 
-**Watch out:** Ubuntu 24.04 normally auto-loads `vhost_net` once
-libvirtd creates a tap interface (Phase 2). If it's not loaded
-yet, that's fine — it'll come up automatically. The `modprobe`
-above is a belt-and-suspenders move.
+**Watch out:** Kubuntu 26.04 Resolute normally auto-loads
+`vhost_net` once libvirtd creates a tap interface (Phase 2). If it's
+not loaded yet, that's fine — it'll come up automatically. The
+`modprobe` above is a belt-and-suspenders move.
 
 ---
 
@@ -573,8 +666,9 @@ virtualisation page recommends `-display gtk,gl=on` (or
 uses by default with virt-manager).
 
 This step confirms the QEMU binary you just installed has GTK
-display + GL support compiled in. On Ubuntu 24.04 it does, but if
-you ever rebuild QEMU or use a non-Ubuntu binary, this is the check.
+display + GL support compiled in. On Kubuntu 26.04 Resolute it does
+(qemu-system-x86 10.2 ships with GTK and GL enabled), but if you
+ever rebuild QEMU or use a non-Ubuntu binary, this is the check.
 
 ```sh
 $ qemu-system-x86_64 --display help
@@ -709,14 +803,10 @@ Tick all of these before moving on:
 - [ ] `id libvirt-qemu` lists `render` among supplementary groups
 - [ ] `virt-manager` opens and connects to QEMU/KVM cleanly
 
-If you're following this on the second host (Ubuntu 26.04), run
-the entire phase identically — no per-host substitutions in this
-phase.
-
 ## Next
 
 [`02-guest-provisioning.md`](02-guest-provisioning.md) — create
-the Ubuntu 22.04 LTS guest with virtio storage, virtio NIC on the
-default NAT, a `qemu-xhci` controller for USB pass-through, and a
-`virtio-gpu` video device with virgl3D acceleration for in-guest
-rviz.
+the Kubuntu 26.04 LTS Resolute guest with virtio storage, virtio NIC
+on the default NAT, a `qemu-xhci` controller for USB pass-through,
+and a `virtio-gpu` video device with virgl3D acceleration for
+in-guest rviz.

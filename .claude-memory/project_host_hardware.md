@@ -12,7 +12,9 @@ truth.
 ## Identification
 - Manufacturer: **Dell Inc.**
 - Product: **Precision 3581** (mobile workstation, 2023 generation)
-- Hostname: `westmalle`
+- Hostname **per partition** (the laptop is dual-boot):
+  - `westmalle` on Kubuntu 24.04 Noble (Humble project's partition)
+  - `bluecorn` on Kubuntu 26.04 Resolute (Lyrical fork's partition — verified 2026-05-17)
 
 ## CPU + chipset
 - **Intel Raptor Lake-P** (6P + 8E cores)
@@ -34,18 +36,33 @@ truth.
   function in firmware; only `01:00.0` exists, no `01:00.1`.
 
 ## Display routing — MUXless
-All four display connectors live on the iGPU:
-- `card1-eDP-1` — built-in laptop panel
-- `card1-HDMI-A-1`
-- `card1-DP-1`
-- `card1-DP-2`
+All display connectors live on the iGPU; the dGPU has zero connectors and serves purely as a render-offload device. Connectors enumerated below by **device** (iGPU vs dGPU) rather than `cardN`, because **the `cardN` / `renderDN` numbering inverts per kernel/partition** — see the next subsection.
 
-NVIDIA `card2` has **zero connectors**. The dGPU is purely a render-
-offload device with no direct video output. Implications:
+- iGPU (Intel Iris Xe, `00:02.0`) has all four connectors: `eDP-1` (built-in panel), `HDMI-A-1`, `DP-1`, `DP-2`.
+- dGPU (NVIDIA RTX 2000 Ada, `01:00.0`) has zero connectors.
+
+Implications:
 - Passing the dGPU to a VM has **zero impact on host display**.
 - vBIOS for the dGPU is loaded via ACPI `_ROM` (against the iGPU), not
   via the standard PCIe ROM BAR. Relevant for VFIO — see
   `project_vfio_feasibility_inspection.md`.
+
+### DRI node enumeration — partition-specific (verify per host before pinning XML)
+
+The kernel enumerates `/dev/dri/cardN` and `/dev/dri/renderD12N` in boot-time discovery order, which differs between Noble and Resolute kernels on this same hardware:
+
+| Kernel / Partition | iGPU (`00:02.0`) | dGPU (`01:00.0`) |
+|---|---|---|
+| Kubuntu 24.04 Noble | `card1` / `renderD128` | `card2` / `renderD129` |
+| Kubuntu 26.04 Resolute (kernel 7.0.0-15-generic) | `card2` / `renderD129` | `card1` / `renderD128` |
+
+The **canonical way to identify the iGPU's render node on any given boot** is by-path:
+```sh
+$ ls -la /dev/dri/by-path/pci-0000:00:02.0-render
+# -> ../renderDN  (the right N for this boot)
+```
+
+Implication for the project's libvirt XML at `vm/pincherx-100-dev.xml`: the `<gl rendernode='/dev/dri/renderDN'/>` attribute is host-and-kernel specific. The XML was written with the Noble assignment (`renderD128`); on Resolute it needs `renderD129`. See conversation task #5 / [[project_host_install_state]] for the Phase-2 fix. A more portable alternative is to point `rendernode` at the by-path symlink directly.
 
 ## IOMMU groups (favorable)
 NVIDIA dGPU is **alone in its IOMMU group** — the textbook ideal for
