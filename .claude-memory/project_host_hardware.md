@@ -31,12 +31,14 @@ truth.
   resolution 1920x1080.
 - **dGPU**: **NVIDIA RTX 2000 Ada Generation Laptop GPU** (`AD107GLM`,
   10de:28b8 at `01:00.0`). Workstation-class card. Driver: `nvidia`
-  590.48.01, CUDA 13.1. Currently RTD3 (`runtime_status: suspended`)
-  when idle. **No HDMI-audio companion** — Dell disabled the audio
-  function in firmware; only `01:00.0` exists, no `01:00.1`.
+  595.58.03, CUDA 13.2 (Resolute partition, post-install 2026-05-17
+  evening; Noble partition was at 590.48.01 / CUDA 13.1 as of
+  2026-05-10). Currently RTD3 (`runtime_status: suspended`) when idle.
+  **No HDMI-audio companion** — Dell disabled the audio function in
+  firmware; only `01:00.0` exists, no `01:00.1`.
 
 ## Display routing — MUXless
-All display connectors live on the iGPU; the dGPU has zero connectors and serves purely as a render-offload device. Connectors enumerated below by **device** (iGPU vs dGPU) rather than `cardN`, because **the `cardN` / `renderDN` numbering inverts per kernel/partition** — see the next subsection.
+All display connectors live on the iGPU; the dGPU has zero connectors and serves purely as a render-offload device.
 
 - iGPU (Intel Iris Xe, `00:02.0`) has all four connectors: `eDP-1` (built-in panel), `HDMI-A-1`, `DP-1`, `DP-2`.
 - dGPU (NVIDIA RTX 2000 Ada, `01:00.0`) has zero connectors.
@@ -47,22 +49,24 @@ Implications:
   via the standard PCIe ROM BAR. Relevant for VFIO — see
   `project_vfio_feasibility_inspection.md`.
 
-### DRI node enumeration — partition-specific (verify per host before pinning XML)
+### DRI node enumeration — stable across Noble and Resolute on this hardware
 
-The kernel enumerates `/dev/dri/cardN` and `/dev/dri/renderD12N` in boot-time discovery order, which differs between Noble and Resolute kernels on this same hardware:
+Verified on both partitions:
 
 | Kernel / Partition | iGPU (`00:02.0`) | dGPU (`01:00.0`) |
 |---|---|---|
 | Kubuntu 24.04 Noble | `card1` / `renderD128` | `card2` / `renderD129` |
-| Kubuntu 26.04 Resolute (kernel 7.0.0-15-generic) | `card2` / `renderD129` | `card1` / `renderD128` |
+| Kubuntu 26.04 Resolute (kernel 7.0.0-15-generic, NVIDIA 595.58.03) | `card1` / `renderD128` | `card2` / `renderD129` |
 
-The **canonical way to identify the iGPU's render node on any given boot** is by-path:
+A Phase-1-era memo claimed Resolute inverted this enumeration vs Noble. That observation was wrong — see the history note in [[project_host_install_state]] under "DRI render-node assignment". Re-verified 2026-05-17 evening on the Resolute partition with the NVIDIA proprietary driver active.
+
+Even though numbering is stable on *this* hardware, the cardN/renderDN scheme is technically discovery-order — the **portable** way to point libvirt's `<gl rendernode='...'/>` at the iGPU is the by-path symlink:
 ```sh
 $ ls -la /dev/dri/by-path/pci-0000:00:02.0-render
-# -> ../renderDN  (the right N for this boot)
+# -> ../renderDN
 ```
 
-Implication for the project's libvirt XML at `vm/pincherx-100-dev.xml`: the `<gl rendernode='/dev/dri/renderDN'/>` attribute is host-and-kernel specific. The XML was written with the Noble assignment (`renderD128`); on Resolute it needs `renderD129`. See conversation task #5 / [[project_host_install_state]] for the Phase-2 fix. A more portable alternative is to point `rendernode` at the by-path symlink directly.
+`vm/pincherx-100-dev.xml` and `vm/pincherx-100-dev-install.xml` already pin the by-path symlink (`/dev/dri/by-path/pci-0000:00:02.0-render`) rather than the numeric node — no XML edit needed when the numeric `N` shifts on another host.
 
 ## IOMMU groups (favorable)
 NVIDIA dGPU is **alone in its IOMMU group** — the textbook ideal for

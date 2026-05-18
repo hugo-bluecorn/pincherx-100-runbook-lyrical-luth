@@ -159,7 +159,11 @@ workstream.
 - **Lead with the primary action.** Optional alternatives, tangents,
   and edge cases are separated under an "Extras" subheading.
 - **Snapshot before destructive operations.** File-based qcow2+NVRAM
-  backups (libvirt internal snapshots don't work on UEFI/OVMF VMs).
+  backups — single-file cross-host portable and they survive
+  `virsh undefine`. (libvirt 12.x technically supports internal
+  snapshots on EFI VMs with qcow2-format NVRAM, but file-based wins
+  on undefine-survival and cross-host portability; see Phase 2 Step 7
+  for the rationale.)
 - **Primary upstream sources only** for citations in project artifacts.
   Third-party blogs are not citations.
 - **Defaults unless deviation is necessary.** Use tool defaults

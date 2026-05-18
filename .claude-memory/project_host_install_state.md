@@ -78,24 +78,41 @@ Post-install, post-group-adds state:
 - `libvirtd.service` → `inactive` + `enabled` (CORRECT on Resolute). Service is dormant until first connection to `/var/run/libvirt/libvirt-sock`, then systemd activates it. This is a behaviour shift from Noble (where libvirtd typically ran continuously after install). The Phase 1 Step 2b verify gate in the runbook was updated to accept this: `is-enabled` should print `enabled`; `is-active libvirtd` may print either `active` or `inactive`; `is-active libvirtd.socket` is the more useful check.
 - `libvirtd.socket` enablement verified by postinst symlink: `/etc/systemd/system/sockets.target.wants/libvirtd.socket → /usr/lib/systemd/system/libvirtd.socket`.
 
-## DRI render-node assignment (CRITICAL FOR PHASE 2 XML)
+## DRI render-node assignment
 
-On Resolute boot `7.0.0-15-generic`, the kernel enumerates render nodes in **opposite** order to Noble's `6.x-XX-generic`:
+On Resolute boot `7.0.0-15-generic` with NVIDIA proprietary driver
+`595.58.03` loaded, render-node enumeration **matches Noble — no
+inversion**:
 
 | Device | DRI primary | DRI render node |
 |---|---|---|
-| **NVIDIA dGPU** at `01:00.0` (NVIDIA RTX 2000 Ada) | `card1` | **`renderD128`** |
-| **Intel iGPU** at `00:02.0` (Iris Xe, Raptor Lake-P) | `card2` | **`renderD129`** |
+| **Intel iGPU** at `00:02.0` (Iris Xe, Raptor Lake-P) | `card1` | **`renderD128`** |
+| **NVIDIA dGPU** at `01:00.0` (RTX 2000 Ada) | `card2` | **`renderD129`** |
 
-Verified by-path:
+Verified by-path 2026-05-17 evening, post-NVIDIA-driver-install:
 ```
-pci-0000:00:02.0-render -> ../renderD129    # iGPU
-pci-0000:01:00.0-render -> ../renderD128    # dGPU
+pci-0000:00:02.0-card   -> ../card1
+pci-0000:00:02.0-render -> ../renderD128    # iGPU
+pci-0000:01:00.0-card   -> ../card2
+pci-0000:01:00.0-render -> ../renderD129    # dGPU
 ```
 
-**Implication for Phase 2**: `vm/pincherx-100-dev.xml` and `vm/pincherx-100-dev-install.xml` both pin `<gl rendernode='/dev/dri/renderD128'/>` (line 148 of the canonical XML), which was correct on Noble (`renderD128 = iGPU`) but is **wrong on Resolute** (`renderD128 = dGPU` without virgl wiring, would fail VM start with `eglInitialize failed: EGL_NOT_INITIALIZED`). The XMLs need updating to **`renderD129`** during Phase 2 — or replaced with a by-path symlink reference (`/dev/dri/by-path/pci-0000:00:02.0-render`) for portability.
+History: an earlier Phase-1 measurement claimed Resolute inverted the
+order (iGPU → `renderD129`), and several memos + the canonical VM XML's
+inline comment carried that narrative forward. The pre-NVIDIA pre-flight
+(Step 1 of Phase 2) already contradicted it (`card1 = iGPU` under
+`nouveau`); the post-NVIDIA re-check above confirms numbering is stable
+across the `nouveau → nvidia` driver flip too. The earlier inversion
+capture was almost certainly an observation error — not a kernel-version
+regression.
 
-Both XMLs already flag this as a substitution point in their inline comments. The Resolute-targeted Phase 2 work will fix the value.
+**Implication for Phase 2**: `vm/pincherx-100-dev.xml` and
+`vm/pincherx-100-dev-install.xml` both pin
+`<gl rendernode='/dev/dri/by-path/pci-0000:00:02.0-render'/>`. That
+symlink resolves to the iGPU's render node by PCI address and is robust
+against any future renumbering. **No XML edit needed before Phase 2
+Step 4a.** The XML inline comment block (which still claims an observed
+inversion) gets corrected separately.
 
 ## Watch-outs surfaced by the inventory
 
@@ -151,4 +168,4 @@ Notably **no new Resolute-libvirt-12.x WARNs surfaced** — the runbook's preemp
 
 ## When this file gets updated again
 
-This file is now Phase 1's terminal state. Future updates: only if Phase 2's first VM-start uncovers a host-side regression that traces back to a Phase-1 decision (group membership, render-node assignment, libvirt config). If Phase 2 hits the `eglInitialize failed` symptom, the fix is the `renderD128 → renderD129` substitution flagged in the "DRI render-node assignment" section above — not a Phase 1 redo. After Phase 2 lands, [[project_state_session_handover]] is the right place to record the new state.
+This file is now Phase 1's terminal state. Future updates: only if Phase 2's first VM-start uncovers a host-side regression that traces back to a Phase-1 decision (group membership, render-node assignment, libvirt config). If Phase 2 ever hits an `eglInitialize failed` / `EGL_NOT_INITIALIZED` symptom, debug paths are (in order): (1) confirm `/dev/dri/by-path/pci-0000:00:02.0-render` still resolves to the iGPU's render node, (2) confirm `libvirt-qemu` is in the `render` group, (3) check virgl in the guest. After Phase 2 lands, [[project_state_session_handover]] is the right place to record the new state.

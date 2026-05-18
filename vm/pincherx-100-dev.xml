@@ -1,16 +1,35 @@
 <!--
   Canonical libvirt domain XML for the PincherX-100 development guest.
 
-  *** LYRICAL FORK — TODO ***
-  This XML is preserved from the parent Humble project (Kubuntu 22.04
-  Jammy guest). The Lyrical fork targets a Kubuntu 26.04 Resolute guest.
-  The disk path stays the same (libvirt's default /var/lib/libvirt/images/),
-  but the OS-type and machine-firmware settings should be re-verified for
-  Resolute. Revise during Phase 2 of the Lyrical fork.
+  Targets a Kubuntu 26.04 Resolute guest on a Kubuntu 26.04 Resolute
+  host. Per project convention (CLAUDE.md), this file is the source of
+  truth for the VM definition. The host recreates the VM with:
 
-  Per project convention (CLAUDE.md), this is the source of truth for
-  the VM definition. The 26.04 Resolute host recreates the VM with:
       virsh define pincherx-100-dev.xml
+
+  OVMF firmware: this XML uses libvirt's `<os firmware='efi'/>`
+  autoselection plus an explicit `<feature enabled='no'
+  name='secure-boot'/>` block (see the dedicated Secure Boot comment
+  above the <os> tag for why). On Resolute with that feature
+  combination, libvirt 12.x autoselects the **stateless** OVMF
+  variant `/usr/share/ovmf/OVMF.amdsev.fd` (verified 2026-05-18 via
+  `virsh dumpxml | grep loader`). The "amdsev" in the filename is
+  the upstream OVMF build name; on Intel hosts the firmware boots
+  fine for non-SEV workloads. The relevant property is
+  *stateless*: no per-VM `_VARS.fd` file is created in
+  `/var/lib/libvirt/qemu/nvram/`. Boot configuration is baked into
+  the loader image and this domain XML; nothing in the firmware
+  layer persists across reboots — which is fine for this VM, since
+  we never change UEFI settings at runtime. Phase 2's Step 7
+  backup is qcow2-only as a result.
+
+  Cross-host portability note: on Noble (libvirt 10.x), the same
+  feature combination historically autoselected a stateful variant
+  (`OVMF_CODE_4M.fd` + `OVMF_VARS_4M.fd`). The XML itself stays
+  portable — libvirt's autoselect picks whichever variant fits on
+  each host — but adopters porting to Noble should expect a
+  per-VM `_VARS.fd` to appear and adjust their backup scripts to
+  capture both files.
 
   Design summary:
     - Q35 + KVM + UEFI (libvirt auto-selects OVMF). 4 vCPU, 8 GiB RAM.
@@ -40,14 +59,27 @@
 -->
 <domain type='kvm'>
   <name>pincherx-100-dev</name>
-  <title>PincherX-100 ROS 2 Humble dev VM (Kubuntu 22.04 LTS minimal)</title>
-  <description>Kubuntu 22.04 LTS desktop guest for the Trossen Interbotix PincherX-100 development environment. ROS 2 Humble Tier-1 platform.</description>
+  <title>PincherX-100 ROS 2 Lyrical Luth dev VM (Kubuntu 26.04 LTS Resolute minimal)</title>
+  <description>Kubuntu 26.04 LTS Resolute desktop guest for the Trossen Interbotix PincherX-100 development environment. ROS 2 Lyrical Luth Tier-1 platform per REP-2000.</description>
 
   <memory unit='KiB'>8388608</memory>
   <currentMemory unit='KiB'>8388608</currentMemory>
   <vcpu placement='static'>4</vcpu>
 
+  <!-- Secure Boot disabled: libvirt 12.x on Resolute, given a bare
+       <os firmware='efi'/>, picks a Secure-Boot-enabled OVMF VARS
+       template by default. After `virsh undefine` with the nvram flag
+       wipes the install-time NVRAM (which had keys enrolled during
+       install), the regenerated VARS has no signing keys in the
+       firmware db and rejects Kubuntu's signed grub with an OVMF
+       BdsDxe "Access Denied" / "rejected probably by Secure Boot"
+       error. Disabling Secure Boot avoids the enroll-keys workaround
+       and is appropriate for a dev VM that may later load unsigned
+       DKMS modules or custom kernels. -->
   <os firmware='efi'>
+    <firmware>
+      <feature enabled='no' name='secure-boot'/>
+    </firmware>
     <type arch='x86_64' machine='q35'>hvm</type>
     <boot dev='hd'/>
   </os>
@@ -136,16 +168,25 @@
          EGL/GBM userspace isn't wired up for virgl, causing
          `eglInitialize failed: EGL_NOT_INITIALIZED` at VM start.
 
-         Substitution point: this path is host-specific. To find the
-         Intel iGPU's render node on a given host:
+         Substitution point: this path is host-specific. We pin via the
+         /dev/dri/by-path/pci-<addr>-render symlink (not the renderD12N
+         numeric node) because the numeric node enumeration is technically
+         discovery-order — it could flip across kernel versions or after
+         hardware-topology changes. On this Dell Precision 3581 the
+         numbering happens to be stable (iGPU = renderD128 on both
+         Noble 6.x and Resolute 7.x), but pinning by-path stays correct
+         on any host where it isn't.
+
+         To find the Intel iGPU's render node on a different host:
              ls -la /dev/dri/by-path/
-         and pick the `pci-<addr>-render` symlink that points at the iGPU
-         (here: pci-0000:00:02.0-render -> ../renderD128). On a single-
-         GPU host this attribute can be omitted; libvirt's auto-pick is
-         correct. -->
+         and identify the `pci-<addr>-render` symlink for the iGPU
+         (the card that owns display connectors per
+         /sys/class/drm/cardN-*). Substitute its PCI address for
+         00:02.0 below. On a single-GPU host this whole attribute can
+         be omitted; libvirt's auto-pick is correct. -->
     <graphics type='spice'>
       <listen type='none'/>
-      <gl enable='yes' rendernode='/dev/dri/renderD128'/>
+      <gl enable='yes' rendernode='/dev/dri/by-path/pci-0000:00:02.0-render'/>
     </graphics>
 
     <!-- Video: virtio-gpu with 3D acceleration. Pairs with the SPICE

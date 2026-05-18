@@ -38,30 +38,45 @@ environment. KDE vs GNOME makes no difference to ROS 2.
 **How to apply:**
 
 - Phase 2 runbook (`runbook/02-guest-provisioning.md`) targets the
-  Kubuntu 26.04 Resolute desktop ISO from cdimage.ubuntu.com (verify
-  exact URL + SHA256 + GPG signing at Phase 2 time).
+  Kubuntu 26.04 Resolute desktop ISO at
+  `https://cdimage.ubuntu.com/kubuntu/releases/26.04/release/kubuntu-26.04-desktop-amd64.iso`
+  (4.7 GiB, released 2026-04-23). SHA256SUMS + SHA256SUMS.gpg co-located;
+  GPG signing key is **unchanged** from the Humble runbook —
+  `0xD94AA3F0EFE21092` "Ubuntu CD Image Automatic Signing Key (2012)"
+  (full fingerprint `843938DF228D22F7B3742BC0D94AA3F0EFE21092`).
+  Confirmed 2026-05-17 via `gpg --list-packets` on the actual gpg file.
 - Default partition layout, default user creation, default locale,
-  default keyboard. Just the minimal-install checkbox is the
-  intentional non-default.
+  default keyboard. Just the minimal-install choice in Calamares'
+  package-chooser page is the intentional non-default.
 - Architecture docs (`CLAUDE.md`) should say "Kubuntu 26.04 LTS Resolute
   (minimal install)" rather than just "Ubuntu 26.04 LTS" so future
   readers see the intentional choice.
 
-**TBD at Phase 2 time:**
+**Installer (resolved 2026-05-17 during Phase 2 RTFM pass):**
 
-- **Which installer ships with Kubuntu 26.04?** Kubuntu Jammy used
-  Ubiquity (KDE front-end). Ubuntu started switching desktop installs
-  to a Flutter-based installer in 24.04 (Subiquity Desktop) and the
-  Kubuntu side migrated to Calamares around the same timeframe. For
-  Kubuntu 26.04 Resolute, verify against the primary upstream source
-  (Kubuntu Resolute release notes on `wiki.ubuntu.com` or `kubuntu.org`
-  announcement) before writing the Phase 2 runbook. The "minimal
-  installation" radio button may live on a differently-named screen if
-  the installer has changed.
+Kubuntu 26.04 Resolute ships **Calamares** (3.3.x lineage with Qt 6),
+superseding Kubuntu Jammy's Ubiquity (KDE front-end) flow used by the
+parent Humble project. Confirmed via
+`packages.ubuntu.com/resolute/calamares-settings-kubuntu` — the package
+`calamares-settings-kubuntu` 1:26.04.12 exists in resolute/universe and
+depends on `calamares` + `qml6-module-qtquick` +
+`calamares-settings-ubuntu-common`. Kubuntu had already migrated to
+Calamares before Resolute; the Lyrical fork formalizes this in the
+Phase 2 runbook.
 
-- **Sourcing rule** (project convention reminder per
-  `feedback_primary_sources_only.md`): when a fact about an upstream OS
-  lands in a project artifact, it must come from a primary upstream
-  source — Ubuntu wiki, kubuntu.org announcements, packages.ubuntu.com,
-  the package's own changelog, or the project's own docs. Third-party
-  Linux news blogs are NOT primary sources.
+**Calamares page sequence (general; Kubuntu-specific UI labels best
+verified empirically on first Phase-2 install run):** welcome →
+location/time → keyboard → package-chooser (minimal/normal) →
+partitions → users → summary → install → finished. The
+"minimal installation" choice lives in Calamares' package-chooser page;
+exact screen text is not documented in primary sources (the Kubuntu
+Resolute wiki release-notes page is a stub as of 2026-05-17 and
+`kubuntu.org`'s release-notes page does not describe the installer
+flow). Update the runbook with observed labels after the install runs.
+
+**Sourcing rule** (project convention reminder per
+[[feedback_primary_sources_only]]): when a fact about an upstream OS
+lands in a project artifact, it must come from a primary upstream
+source — Ubuntu wiki, kubuntu.org announcements, packages.ubuntu.com,
+the package's own changelog, or the project's own docs. Third-party
+Linux news blogs are NOT primary sources.

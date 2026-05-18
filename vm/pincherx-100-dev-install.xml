@@ -1,23 +1,17 @@
 <!--
   INSTALL-TIME variant of the PincherX-100 dev guest definition.
 
-  *** LYRICAL FORK — TODO ***
-  This XML is preserved from the parent Humble project (Kubuntu 22.04
-  Jammy installer ISO). The Lyrical fork targets a Kubuntu 26.04 Resolute
-  guest — update the CDROM source path to point at the Resolute ISO, and
-  re-verify boot order + firmware. Revise during Phase 2 of the Lyrical
-  fork.
-
   Used once during Phase 2 ("Step 4 — Boot the installer"). After
-  Kubuntu LTS is installed and verified, redefine the VM from the
-  *canonical* XML at vm/pincherx-100-dev.xml, which drops the CDROM
-  block and resets boot order to disk-only:
+  Kubuntu 26.04 Resolute is installed and verified, redefine the VM
+  from the *canonical* XML at vm/pincherx-100-dev.xml, which drops
+  the CDROM block and resets boot order to disk-only:
 
       virsh define vm/pincherx-100-dev.xml
 
   Differences from the canonical XML:
-    1. Adds a <disk device='cdrom'> entry pointing at the Kubuntu ISO
-       at /var/lib/libvirt/images/kubuntu-22.04.5-desktop-amd64.iso.
+    1. Adds a <disk device='cdrom'> entry pointing at the Kubuntu
+       Resolute desktop ISO at
+       /var/lib/libvirt/images/kubuntu-26.04-desktop-amd64.iso.
     2. Replaces <os><boot dev='hd'/></os> with per-device
        <boot order='1'/> on the cdrom and <boot order='2'/> on the
        virtio disk, so we boot from the installer ISO first.
@@ -27,14 +21,18 @@
 -->
 <domain type='kvm'>
   <name>pincherx-100-dev</name>
-  <title>PincherX-100 ROS 2 Humble dev VM (Kubuntu 22.04 LTS minimal) — install media attached</title>
-  <description>Install-time variant; replace with vm/pincherx-100-dev.xml after Kubuntu install completes.</description>
+  <title>PincherX-100 ROS 2 Lyrical Luth dev VM (Kubuntu 26.04 LTS Resolute minimal) — install media attached</title>
+  <description>Install-time variant; replace with vm/pincherx-100-dev.xml after Kubuntu Resolute install completes.</description>
 
   <memory unit='KiB'>8388608</memory>
   <currentMemory unit='KiB'>8388608</currentMemory>
   <vcpu placement='static'>4</vcpu>
 
+  <!-- Secure Boot disabled — see rationale in pincherx-100-dev.xml. -->
   <os firmware='efi'>
+    <firmware>
+      <feature enabled='no' name='secure-boot'/>
+    </firmware>
     <type arch='x86_64' machine='q35'>hvm</type>
     <!-- Per-device <boot order='N'/> below; no <boot dev='X'/> here. -->
   </os>
@@ -65,10 +63,10 @@
   <devices>
     <emulator>/usr/bin/qemu-system-x86_64</emulator>
 
-    <!-- Install media: Kubuntu 22.04 LTS desktop ISO. boot order='1' -->
+    <!-- Install media: Kubuntu 26.04 LTS Resolute desktop ISO. boot order='1' -->
     <disk type='file' device='cdrom'>
       <driver name='qemu' type='raw'/>
-      <source file='/var/lib/libvirt/images/kubuntu-22.04.5-desktop-amd64.iso'/>
+      <source file='/var/lib/libvirt/images/kubuntu-26.04-desktop-amd64.iso'/>
       <target dev='sda' bus='sata'/>
       <readonly/>
       <boot order='1'/>
@@ -105,14 +103,14 @@
     <input type='tablet' bus='usb'/>
     <input type='keyboard' bus='usb'/>
 
-    <!-- rendernode pinned to the Intel iGPU. On hybrid-GPU hosts libvirt's
-         auto-pick can land on the discrete GPU (here: NVIDIA at 01:00.0)
-         whose EGL/GBM userspace isn't wired up for virgl, causing
-         `eglInitialize failed`. See pincherx-100-dev.xml for the full
-         rationale and the by-path lookup pattern for adapting on other hosts. -->
+    <!-- rendernode pinned to the Intel iGPU via the by-path symlink (not
+         the renderD12N numeric node, which can flip across kernel
+         versions on the same hardware). See pincherx-100-dev.xml for
+         the full rationale and the lookup pattern for adapting on
+         other hosts. -->
     <graphics type='spice'>
       <listen type='none'/>
-      <gl enable='yes' rendernode='/dev/dri/renderD128'/>
+      <gl enable='yes' rendernode='/dev/dri/by-path/pci-0000:00:02.0-render'/>
     </graphics>
 
     <video>
