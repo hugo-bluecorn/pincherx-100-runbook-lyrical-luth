@@ -9,6 +9,7 @@
 - [Primary upstream sources only](feedback_primary_sources_only.md) — citations in project artifacts must come from primary upstream docs.
 - [Don't re-litigate user choices](feedback_dont_relitigate_user_choices.md) — past locale/timezone/package picks are deliberate unless user says otherwise; don't surface them as "defaults to fix".
 - [Runbook completeness](feedback_runbook_completeness.md) — list the full canonical command sequence every time the user re-runs a phase; never silently drop "no-op" steps.
+- [In-repo memory is the source of truth](feedback_in_repo_memory_source.md) — edit `.claude-memory/` in the repo (not system-side); the bootstrap script is one-way repo → system.
 
 ## Project — current state (read these first on session resume)
 - [Session handover — Phase 2 blocked on OVMF Secure Boot](project_state_session_handover.md) — Calamares install completed 2026-05-17 evening; first boot of runtime XML failed at OVMF BdsDxe with "Access Denied — rejected probably by Secure Boot". Fix is a small XML edit + redefine. Calamares walkthrough deltas captured for Phase 2 commit. **Read first on resume.**
