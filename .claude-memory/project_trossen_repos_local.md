@@ -1,25 +1,25 @@
 ---
 name: trossen-repos-cloned-locally-paths-and-branch-landscape
-description: "The three Trossen repos (manipulators, core, toolboxes) are cloned at /home/hugo-bluecorn/robots/pincherx_100/git/ next to the runbook and QEMU clones. Captures their layout, what each contains, and the branch landscape."
+description: "The three Trossen repos (manipulators, core, toolboxes) are cloned at /home/hugo/robots/trossen/PincherX-100/git/ on the Resolute host (2026-05-18). The earlier Noble path at /home/hugo-bluecorn/robots/pincherx_100/git/ is from the Humble project and is NOT this host. Captures their layout, what each contains, and the branch landscape."
 metadata: 
   node_type: memory
   type: project
   originSessionId: e23a0e1b-9a5a-4287-bec7-b490569fef6d
 ---
 
-Cloned 2026-05-17 to enable read-only scoping of the Lyrical port from the host (no VM needed for source inspection).
+Cloned 2026-05-18 on the Kubuntu 26.04 Resolute host (`bluecorn`) to enable read-only inspection of the Lyrical port from the host (no VM needed for source inspection, and the patched installer in `installers/` can verify SHA pins against these working copies). The original clones documented in earlier memory at `/home/hugo-bluecorn/robots/pincherx_100/git/` are on the Noble dual-boot partition (Humble project) and not accessible from the Resolute boot.
 
-## Paths and contents
+## Paths and contents (Resolute host)
 
-- `/home/hugo-bluecorn/robots/pincherx_100/git/interbotix_ros_manipulators/`
+- `/home/hugo/robots/trossen/PincherX-100/git/interbotix_ros_manipulators/`
   - Source: https://github.com/Interbotix/interbotix_ros_manipulators
-  - Contains the install script at `interbotix_ros_xsarms/install/amd64/xsarm_amd64_install.sh` (495 lines on `main`).
+  - Contains the install script at `interbotix_ros_xsarms/install/amd64/xsarm_amd64_install.sh` (495 lines on `main`, sha256 `573da970...`).
   - Contains px100 URDF + control packages — 32 px100-tagged files per ROS-2 branch.
-- `/home/hugo-bluecorn/robots/pincherx_100/git/interbotix_ros_core/`
+- `/home/hugo/robots/trossen/PincherX-100/git/interbotix_ros_core/`
   - Source: https://github.com/Interbotix/interbotix_ros_core
   - The `interbotix_xs_sdk` and `interbotix_xs_msgs` packages — generic DXL motor wrapper, not per-arm.
   - Contains `99-interbotix-udev.rules` (the file needed on the host for Phase 4 U2D2 pass-through in the Humble project, and on any future Lyrical guest).
-- `/home/hugo-bluecorn/robots/pincherx_100/git/interbotix_ros_toolboxes/`
+- `/home/hugo/robots/trossen/PincherX-100/git/interbotix_ros_toolboxes/`
   - Source: https://github.com/Interbotix/interbotix_ros_toolboxes
   - Python helpers, Modern Robotics imports, common utilities. Not arm-specific.
 

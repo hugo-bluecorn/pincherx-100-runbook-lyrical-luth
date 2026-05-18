@@ -20,6 +20,7 @@
 - [Trossen repos — branch landscape](project_trossen_repos_local.md) — manipulators/core/toolboxes branch landscape; jazzy is canonical source-of-truth for the port.
 - [Lyrical port — scoping findings](project_lyrical_port_scoping.md) — REP-2000 platform table (Resolute Tier-1), installer-script staleness, recommended port strategy + risk shape.
 - [Lyrical-Luth fork plan](project_lyrical_fork_plan.md) — Phase-0 reset shape, curated memory transfer, Phase 3 reshape into 3a-3f port work.
+- [Phase 3a installer inventory](project_phase3a_installer_inventory.md) — section-by-section breakdown of upstream `xsarm_amd64_install.sh`, four patch targets pinpointed, SHA pins verified live 2026-05-18. Read before Phase 3c (patch).
 
 ## Project — architecture
 - [Host laptop hardware (Dell Precision 3581)](project_host_hardware.md) — Dell Precision 3581, Raptor Lake-P, Intel Iris Xe iGPU + NVIDIA RTX 2000 Ada dGPU (MUXless), IOMMU clean.

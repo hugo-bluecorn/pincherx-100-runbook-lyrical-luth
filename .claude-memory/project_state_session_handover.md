@@ -7,7 +7,7 @@ metadata:
   originSessionId: 0d93279b-67b2-46e7-9292-71e00ee8fe32
 ---
 
-Last updated: 2026-05-18, mid-Phase-2 commit prep. Steps 5-7 done. Step 8 (runbook deltas) partially done — Step 6 rewrite + Step 7 rewrite + exit-criteria cleanup landed; Calamares walkthrough deltas + Secure Boot rationale + password-capture lesson + username/hostname parameterization still pending.
+Last updated: 2026-05-18 mid-day. **Phase 2 fully committed + pushed** (commits `42ad193` "Land Phase 2" + `2831c4f` "Add feedback memory: in-repo .claude-memory/ is the source of truth"). **Phase 3a (installer inventory) also done** — see [[project_phase3a_installer_inventory]] for the four patch targets and SHA pins verified live. **Project parked until ROS 2 Lyrical Luth GA on 2026-05-22** (4 days; Open Robotics announcement confirms May 22nd release; Distro Freeze happened 2026-05-18). Next session resumes at Phase 3c (write the patched installer at `installers/xsarm_amd64_install_lyrical.sh`) once Lyrical apt packages are live.
 
 ## Project artifacts (paths and remotes)
 
